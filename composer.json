@@ -1,0 +1,11 @@
+{
+    "name" : "vinicius/framework",
+    "autoload": {
+        "psr-4": {
+            "App\\":"app",
+            "Utils\\": "utils",
+            "Routes\\": "routes",
+            "Config\\": "config"
+        }
+    } 
+}
