@@ -11,6 +11,7 @@ class QueryBuilder extends Database
     private array $columns = ['*'];
     private string $query = '';
     private array $bindings = [];
+    private bool $hasWhere = false;
 
     function select(string $table, array $columns = ['*'])
     {
@@ -25,22 +26,29 @@ class QueryBuilder extends Database
         $allowed = ['=', '!=', '>', '<', '<=', '>=', 'LIKE'];
 
         if (!in_array($operator, $allowed, true)) {
+            $this->reset();
             throw new \InvalidArgumentException("Símbolo não permitido");
         }
     }
 
-    function where(string $column, string $symbol = '=', mixed $value)
+    function where(string $column, mixed $value, string $operator = '=')
     {
-        $this->validateOperator($symbol);
-        $this->query .= " WHERE $column $symbol ?";
+        $this->validateOperator($operator);
+        $this->hasWhere = true;
+
+        $this->query .= " WHERE $column $operator ?";
         $this->bindings[] = $value;
         return $this;
     }
-    function andWhere(string $column, string $symbol = '=', mixed  $value)
+    function andWhere(string $column, mixed $value, string $operator = '=')
     {
-        $this->validateOperator($symbol);
+        if ($this->hasWhere == false) {
+            $this->reset();
+            throw new \LogicException('Necessario inserir where primeiro');
+        }
+        $this->validateOperator($operator);
 
-        $this->query .= " AND $column $symbol ?";
+        $this->query .= " AND $column $operator ?";
         $this->bindings[] = $value;
 
         return $this;
@@ -60,5 +68,42 @@ class QueryBuilder extends Database
         $this->bindings = [];
         $this->columns = ['*'];
         $this->table = '';
+        $this->hasWhere = false;
+    }
+
+    function update(string $table, array $columns, array $value)
+    {
+        $this->columns = $columns;
+        $set = implode(',', array_map(fn($n) => $n = "$n = ?", $columns));
+        $this->query = "UPDATE {$table} SET {$set}";
+        $this->bindings = $value;
+        return $this;
+    }
+
+    function execute()
+    {
+        $sql = $this->query;
+
+        $stmt = $this->prepare($sql);
+        $stmt->execute($this->bindings);
+        $this->reset();
+        return $stmt->rowCount();
+    }
+
+    function delete(string $table)
+    {
+        $this->query = "DELETE FROM {$table}";
+        return $this;
+    }
+
+    function insert(string $table, array $columns, array $values)
+    {
+
+        $cols = implode(',', $columns);
+        $placeholders = array_map(fn($v) => '?', $values);
+        $formatPlaceholders = implode(',', $placeholders);
+        $this->query = "INSERT INTO {$table}({$cols}) VALUES({$formatPlaceholders})";
+        $this->bindings = $values;
+        return $this;
     }
 }

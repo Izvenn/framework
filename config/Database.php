@@ -4,14 +4,14 @@ namespace Config;
 
 class Database extends \PDO
 {
-    private string $user = 'postgres';
-    private string $pass = '151220';
+    private string $user = 'usuario';
+    private string $pass = 'senha';
 
     public function __construct()
     {
         try {
             parent::__construct(
-                'pgsql:host=localhost;dbname=crud',
+                'pgsql:host=localhost;dbname=teste',
                 $this->user,
                 $this->pass,
                 [
